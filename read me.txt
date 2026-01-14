@@ -1,0 +1,66 @@
+import streamlit as st
+import pandas as pd
+from datetime import datetime
+
+# 1. Page Configuration
+st.set_page_config(page_title="Order Management Dashboard", layout="wide")
+
+st.title("📦 Order Queue Manager")
+st.markdown("Monitor and manage incoming orders based on their fulfillment state.")
+
+# 2. Mock Database
+# In a real app, this would be a call to your API or Database
+@st.cache_data
+def get_mock_data():
+    return [
+        {"id": "ORD-101", "status": "accepted", "amount": 150.00, "customer": "TechCorp", "date": "2026-01-12"},
+        {"id": "ORD-102", "status": "pending",  "amount": 45.50,  "customer": "Jane Doe", "date": "2026-01-11"},
+        {"id": "ORD-103", "status": "shipped",  "amount": 89.99,  "customer": "Acme Inc", "date": "2026-01-10"},
+        {"id": "ORD-104", "status": "accepted", "amount": 210.00, "customer": "Global Logistics", "date": "2026-01-12"},
+        {"id": "ORD-105", "status": "pending",  "amount": 12.00,  "customer": "John Smith", "date": "2026-01-12"}
+    ]
+
+orders = get_mock_data()
+
+# 3. Sidebar Controls (Business Logic Toggles)
+st.sidebar.header("Filter Settings")
+include_pending = st.sidebar.checkbox("Include Pending Orders", value=False)
+
+# 4. Processing Logic (The BA Requirements)
+target_statuses = ["accepted"]
+if include_pending:
+    target_statuses.append("pending")
+
+# Filter the list
+filtered_data = [o for o in orders if o["status"] in target_statuses]
+df = pd.DataFrame(filtered_data)
+
+# 5. UI Layout
+col1, col2 = st.columns(2)
+
+with col1:
+    st.metric("Total Orders in View", len(filtered_data))
+with col2:
+    total_value = sum(o["amount"] for o in filtered_data) if filtered_data else 0
+    st.metric("Total Value", f"${total_value:,.2f}")
+
+st.divider()
+
+# Display Table
+if not df.empty:
+    st.subheader(f"Current Queue: {', '.join(target_statuses).title()}")
+    st.dataframe(
+        df, 
+        column_config={
+            "amount": st.column_config.NumberColumn("Amount", format="$%.2f"),
+            "status": st.column_config.TextColumn("Status"),
+        },
+        hide_index=True,
+        use_container_width=True
+    )
+else:
+    st.warning("No orders found for the selected criteria.")
+
+# 6. Technical Footer
+with st.expander("View Raw JSON Response"):
+    st.json({"criteria": {"include_pending": include_pending}, "data": filtered_data})
